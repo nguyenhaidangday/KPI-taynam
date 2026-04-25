@@ -1,0 +1,6 @@
+{
+  "name": "Hệ thống Quản lý KPI",
+  "description": "Ứng dụng quản lý KPI chỉ tiêu và KPI nhiệm vụ cho cán bộ công chức.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["KPI Management", "Task Tracking", "Performance Evaluation"]
+}

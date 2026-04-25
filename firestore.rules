@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() { return request.auth != null; }
+    
+    function getUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() { 
+      return isSignedIn() && getUser().role == 'admin' && getUser().status == 'active';
+    }
+
+    function isLeader() { 
+      return isSignedIn() && getUser().role == 'leader' && getUser().status == 'active';
+    }
+
+    function isTaskGiver() { 
+      return isSignedIn() && getUser().role == 'taskGiver' && getUser().status == 'active';
+    }
+
+    function isReviewer() { 
+      return isSignedIn() && getUser().role == 'reviewer' && getUser().status == 'active';
+    }
+
+    function isHighPrivilege() {
+       return isAdmin() || isLeader();
+    }
+
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+
+    // Users
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow delete: if isSignedIn() && isAdmin();
+    }
+
+    // Units, Periods, Domains, UOMs
+    match /units/{id} { allow read: if isSignedIn(); allow write: if isAdmin(); }
+    match /periods/{id} { allow read: if isSignedIn(); allow write: if isAdmin(); }
+    match /domains/{id} { allow read: if isSignedIn(); allow write: if isAdmin(); }
+    match /unit_of_measures/{id} { allow read: if isSignedIn(); allow write: if isAdmin(); }
+
+    // Indicators
+    match /indicators/{id} {
+      allow read: if isSignedIn() && (
+        isAdmin() || 
+        isLeader() ||
+        resource.data.get('assigneeId', '') == request.auth.uid ||
+        resource.data.get('assigneeEmail', '') == request.auth.token.email ||
+        resource.data.get('createdBy', '') == request.auth.uid ||
+        (isReviewer() && getUser().unitId == resource.data.get('unitId', ''))
+      );
+      allow create: if isHighPrivilege() || isTaskGiver();
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        isLeader() ||
+        request.auth.uid == resource.data.get('assigneeId', '') ||
+        request.auth.token.email == resource.data.get('assigneeEmail', '') ||
+        request.auth.uid == resource.data.get('createdBy', '') ||
+        (isReviewer() && getUser().unitId == resource.data.get('unitId', ''))
+      );
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == resource.data.get('createdBy', ''));
+    }
+
+    // Tasks
+    match /tasks/{taskId} {
+      allow read: if isSignedIn() && (
+        isAdmin() || 
+        isLeader() || 
+        resource.data.get('assigneeId', '') == request.auth.uid ||
+        resource.data.get('assigneeEmail', '') == request.auth.token.email ||
+        resource.data.get('creatorId', '') == request.auth.uid ||
+        resource.data.get('reviewerId', '') == request.auth.uid ||
+        (isReviewer() && getUser().unitId == resource.data.get('unitId', ''))
+      );
+      
+      allow create: if isAdmin() || isLeader() || isTaskGiver();
+      
+      allow update: if isSignedIn() && (
+        isAdmin() || 
+        isLeader() ||
+        request.auth.uid == resource.data.get('creatorId', '') ||
+        request.auth.uid == resource.data.get('assigneeId', '') || 
+        request.auth.token.email == resource.data.get('assigneeEmail', '') ||
+        resource.data.get('reviewerId', '') == request.auth.uid ||
+        (isReviewer() && getUser().unitId == resource.data.get('unitId', ''))
+      );
+      
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == resource.data.get('creatorId', ''));
+    }
+  }
+}

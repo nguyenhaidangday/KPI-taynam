@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System user with role and status",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "unitId": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "leader", "taskGiver", "officer", "evaluator"] },
+        "status": { "type": "string", "enum": ["pending", "active", "rejected", "locked"] },
+        "position": { "type": "string" },
+        "proposedRole": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "status"]
+    },
+    "Unit": {
+      "title": "Unit",
+      "description": "Organizational unit",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "level": { "type": "integer" },
+        "parentId": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive"] }
+      },
+      "required": ["name", "status"]
+    },
+    "Period": {
+      "title": "Evaluation Period",
+      "description": "Time frame for evaluation",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "year": { "type": "integer" },
+        "month": { "type": "integer" },
+        "quarter": { "type": "integer" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["open", "locked"] }
+      },
+      "required": ["name", "status"]
+    },
+    "Indicator": {
+      "title": "KPI Indicator",
+      "description": "Standalone indicator target",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "target": { "type": "string" },
+        "type": { "type": "string" },
+        "domain": { "type": "string" },
+        "unitId": { "type": "string" },
+        "periodId": { "type": "string" },
+        "status": { "type": "string" },
+        "progress": { "type": "number" },
+        "createdBy": { "type": "string" }
+      }
+    },
+    "Task": {
+      "title": "KPI Task",
+      "description": "Specific assigned task",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "unitId": { "type": "string" },
+        "assigneeId": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "deadline": { "type": "string", "format": "date-time" },
+        "periodId": { "type": "string" },
+        "progress": { "type": "number" },
+        "actualCompletionDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "overdue", "awaiting_confirmation", "confirmed", "supplement_required", "failed"] },
+        "selfCompleted": { "type": "boolean" },
+        "selfOnTime": { "type": "boolean" },
+        "selfQuality": { "type": "boolean" },
+        "approvalCompleted": { "type": "boolean" },
+        "approvalOnTime": { "type": "boolean" },
+        "approvalQuality": { "type": "boolean" },
+        "confirmationResult": { "type": "string" },
+        "qualityAssessment": { "type": "string" }
+      }
+    },
+    "Log": {
+      "title": "System Log",
+      "description": "Audit log for system actions",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "target": { "type": "string" },
+        "content": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "Users of the system" },
+    "/units/{unitId}": { "schema": "Unit", "description": "Organization structure" },
+    "/periods/{periodId}": { "schema": "Period", "description": "Evaluation periods" },
+    "/indicators/{id}": { "schema": "Indicator", "description": "KPI Indicators" },
+    "/indicators/{id}/reports/{reportId}": { "schema": "object", "description": "Progress reports for indicators" },
+    "/tasks/{taskId}": { "schema": "Task", "description": "KPI Tasks" },
+    "/tasks/{taskId}/updates/{updateId}": { "schema": "object", "description": "Progress updates for tasks" },
+    "/logs/{logId}": { "schema": "Log", "description": "System logs" }
+  }
+}
